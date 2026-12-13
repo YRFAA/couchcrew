@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "CouchCrew – Watch Together",
+  "version": "1.1.0",
+  "description": "Watch Netflix, Prime Video, Disney+, Hulu, Max, YouTube and more in sync. Pause reasons, reactions, chat and voice notes that pause the movie.",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "CouchCrew"
+  },
+  "icons": {
+    "128": "icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.netflix.com/*",
+        "https://*.primevideo.com/*",
+        "https://*.amazon.com/*",
+        "https://*.amazon.co.uk/*",
+        "https://*.amazon.de/*",
+        "https://*.disneyplus.com/*",
+        "https://*.hulu.com/*",
+        "https://*.max.com/*",
+        "https://*.hbomax.com/*",
+        "https://tv.apple.com/*",
+        "https://*.paramountplus.com/*",
+        "https://*.peacocktv.com/*",
+        "https://*.youtube.com/*",
+        "https://*.crunchyroll.com/*",
+        "https://*.showmax.com/*",
+        "https://*.tubitv.com/*",
+        "https://*.pluto.tv/*",
+        "https://*.plex.tv/*",
+        "https://mubi.com/*",
+        "https://*.mubi.com/*",
+        "https://*.vimeo.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://*.netflix.com/*"
+      ],
+      "js": [
+        "netflix-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "minimum_chrome_version": "111"
+}

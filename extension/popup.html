@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg:#12091f; --card:#1f1233; --pink:#ff3d8b; --yellow:#ffd23f; --text:#f5ecff; --muted:#a993c7; }
+  * { box-sizing: border-box; }
+  body { margin:0; width:300px; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:14px 16px; background:linear-gradient(120deg,#ff3d8b,#7a3dff); font-weight:800; font-size:18px; }
+  header small { display:block; font-weight:500; font-size:12px; opacity:.85; }
+  main { padding:14px 16px 16px; display:grid; gap:10px; }
+  label { font-size:12px; color:var(--muted); display:grid; gap:4px; }
+  input { background:var(--card); border:1px solid #3a2560; color:var(--text); border-radius:10px; padding:9px 10px; font:inherit; width:100%; }
+  .row { display:flex; gap:6px; }
+  .avatars { display:flex; flex-wrap:wrap; gap:4px; }
+  .avatars button { font-size:20px; background:var(--card); border:2px solid transparent; border-radius:10px; padding:3px 6px; cursor:pointer; }
+  .avatars button.on { border-color:var(--yellow); }
+  .btn { border:0; border-radius:12px; padding:10px; font:700 14px system-ui; cursor:pointer; }
+  .go { background:var(--pink); color:#fff; flex:1; }
+  .ghost { background:var(--card); color:var(--text); }
+  .status { font-size:12px; color:var(--muted); text-align:center; }
+  .coffee { display:block; text-align:center; background:#2a1845; color:#ffd23f; border-radius:12px; padding:9px; font-weight:700; text-decoration:none; font-size:13px; }
+  details summary { cursor:pointer; color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<header>🛋️ CouchCrew<small>Netflix · Prime · Disney+ · Hulu · Max · YouTube & more</small></header>
+<main>
+  <label>Your name <input id="name" maxlength="24" placeholder="e.g. Clint"></label>
+  <div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Your avatar</div>
+    <div class="avatars" id="avatars"></div>
+  </div>
+  <label>Room code
+    <div class="row">
+      <input id="room" maxlength="12" placeholder="ABC123" style="text-transform:uppercase">
+      <button class="btn ghost" id="newRoom" title="Make a new room">🎲</button>
+    </div>
+  </label>
+  <div class="row">
+    <button class="btn go" id="join">Join room</button>
+    <button class="btn ghost" id="leave">Leave</button>
+  </div>
+  <div class="status" id="status"></div>
+  <a class="coffee" href="mailto:clint@youngrichfamous.co.za?subject=%E2%98%95%20Coffee%20for%20CouchCrew&body=Hi%20Clint%2C%20I%20love%20CouchCrew%20and%20want%20to%20buy%20you%20a%20coffee!%20How%20can%20I%20donate%3F" target="_blank">☕ Enjoying CouchCrew? Buy Clint a coffee</a>
+  <details>
+    <summary>Server settings</summary>
+    <label style="margin-top:6px">Sync server URL <input id="server" placeholder="wss://your-server.onrender.com"></label>
+  </details>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

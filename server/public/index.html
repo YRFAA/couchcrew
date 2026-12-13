@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12091f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>CouchCrew 📱 Join the couch</title>
+<style>
+  :root { --bg:#12091f; --card:#1f1233; --card2:#2a1845; --line:#3d2563; --pink:#ff3d8b; --purple:#7a3dff; --yellow:#ffd23f; --text:#f5ecff; --muted:#a993c7; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif; }
+  body { min-height:100dvh; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  header { padding:16px 18px; background:linear-gradient(120deg,var(--pink),var(--purple)); display:flex; align-items:center; gap:10px; }
+  header b { font-size:20px; flex:1; } .code { font:700 13px ui-monospace,monospace; background:rgba(0,0,0,.25); padding:4px 9px; border-radius:8px; letter-spacing:1px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:#666; } .dot.on { background:#3dff9a; box-shadow:0 0 8px #3dff9a; }
+  main { padding:14px 16px 24px; display:grid; gap:14px; max-width:520px; margin:0 auto; }
+  .card { background:var(--card); border-radius:18px; padding:14px; }
+  .lbl { font-size:11px; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); margin-bottom:8px; }
+  input { width:100%; background:var(--card2); border:1px solid var(--line); color:var(--text); border-radius:12px; padding:12px; font:inherit; font-size:16px; outline:none; }
+  .avatars { display:flex; flex-wrap:wrap; gap:6px; }
+  .avatars button { font-size:24px; background:var(--card2); border:2px solid transparent; border-radius:12px; padding:4px 8px; }
+  .avatars button.on { border-color:var(--yellow); }
+  .big-btn { width:100%; border:0; border-radius:14px; padding:14px; font:800 16px system-ui; background:var(--pink); color:#fff; }
+  .clock { text-align:center; padding:18px 14px; }
+  .clock .t { font:800 44px ui-monospace,monospace; letter-spacing:1px; }
+  .clock .s { font-size:14px; color:var(--muted); margin-top:2px; }
+  .clock.paused .t { color:var(--yellow); }
+  .members { display:flex; gap:6px; flex-wrap:wrap; }
+  .m { display:flex; align-items:center; gap:5px; background:var(--card2); border-radius:20px; padding:4px 11px 4px 6px; font-size:13px; }
+  .m .av { font-size:18px; } .m.host::after { content:'👑'; font-size:11px; } .m.buffering { opacity:.55; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .btn { background:var(--card2); color:var(--text); border:1px solid var(--line); border-radius:14px; padding:13px 8px; font:700 15px system-ui; }
+  .btn:active, .big-btn:active { transform:scale(.96); }
+  .resume { grid-column:1 / -1; background:var(--yellow); color:#12091f; border:0; }
+  .reacts { display:flex; justify-content:space-between; } .reacts button { font-size:30px; background:none; border:0; padding:2px; }
+  .feed { display:flex; flex-direction:column; gap:6px; max-height:38vh; overflow-y:auto; font-size:14px; }
+  .item { background:var(--card2); border-radius:12px; padding:8px 10px; word-wrap:break-word; } .item.sys { background:none; color:var(--muted); padding:1px 2px; font-size:13px; }
+  .item audio { width:100%; margin-top:6px; height:36px; }
+  .compose { display:flex; gap:8px; margin-top:10px; } .compose input { flex:1; min-width:0; }
+  .mic { border:0; border-radius:14px; background:var(--pink); color:#fff; font-size:22px; padding:0 16px; display:flex; align-items:center; gap:6px; }
+  .mic span { display:none; font-size:13px; font-weight:800; } .mic.rec { background:#ff2240; animation:pulse 1s infinite; } .mic.rec span { display:inline; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 8px rgba(255,34,64,.25); } }
+  .banner { position:fixed; left:12px; right:12px; top:calc(env(safe-area-inset-top) + 12px); z-index:9; background:rgba(18,9,31,.97); border:2px solid var(--yellow);
+    border-radius:20px; padding:16px; text-align:center; transform:translateY(-160%); transition:transform .35s cubic-bezier(.2,1.4,.4,1); box-shadow:0 14px 40px rgba(0,0,0,.6); }
+  .banner.show { transform:none; } .banner .main { font-size:18px; } .banner .sub { font-size:14px; color:var(--muted); margin-top:4px; }
+  .banner .actions { margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .banner .go { background:var(--yellow); color:#12091f; border:0; border-radius:12px; padding:10px 16px; font-weight:800; font-size:15px; }
+  .banner .big { font-size:64px; font-weight:900; color:var(--yellow); }
+  .float { position:fixed; bottom:90px; font-size:46px; pointer-events:none; animation:up 2.8s ease-out forwards; z-index:8; }
+  @keyframes up { 0% { transform:translateY(0) scale(.6); opacity:0; } 15% { opacity:1; transform:translateY(-40px) scale(1.15); } 100% { transform:translateY(-60vh) translateX(var(--dx)); opacity:0; } }
+  .hint { font-size:13px; color:var(--muted); text-align:center; }
+  .coffee { display:block; text-align:center; background:var(--card); color:var(--yellow); border-radius:14px; padding:13px; font-weight:800; text-decoration:none; }
+  .hidden { display:none !important; }
+  .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .modes button { background:var(--card2); color:var(--text); border:2px solid transparent; border-radius:14px; padding:12px 4px; font:700 13px system-ui; display:grid; gap:4px; justify-items:center; }
+  .modes button i { font-style:normal; font-size:26px; }
+  .modes button.on { border-color:var(--yellow); background:#3a2256; }
+  .modes.compact button { padding:8px 4px; font-size:12px; } .modes.compact button i { font-size:18px; }
+  .tvmode .clock .t { font-size:56px; }
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><b>🛋️ CouchCrew</b><span class="code" id="codeTag"></span></header>
+<div class="banner" id="banner"><div class="main"></div><div class="sub"></div><div class="actions"></div></div>
+
+<!-- Join screen -->
+<main id="joinView">
+  <div class="card">
+    <div class="lbl">Your name</div>
+    <input id="name" maxlength="24" placeholder="e.g. Trish" autocomplete="nickname">
+  </div>
+  <div class="card">
+    <div class="lbl">Your avatar</div>
+    <div class="avatars" id="avatars"></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Where are you watching?</div>
+    <div class="modes" id="modesJoin"></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Room code</div>
+    <input id="room" maxlength="12" placeholder="ABC123" style="text-transform:uppercase" autocapitalize="characters">
+  </div>
+  <button class="big-btn" id="joinBtn">Join the couch 🍿</button>
+  <p class="hint">Watching on your phone app or TV? Join here to chat, send voice notes, call bathroom breaks and follow the crew clock.</p>
+  <a class="coffee" id="coffee1">☕ Enjoying CouchCrew? Buy Clint a coffee</a>
+</main>
+
+<!-- Room screen -->
+<main id="roomView" class="hidden">
+  <div class="modes compact" id="modesRoom"></div>
+  <div class="card clock" id="clock"><div class="t" id="clockT">--:--</div><div class="s" id="clockS">Waiting for the crew to press play…</div></div>
+  <p class="hint" id="modeHint" style="margin:-6px 0 0"></p>
+  <div class="card"><div class="lbl">On the couch</div><div class="members" id="members"></div></div>
+  <div class="card">
+    <div class="lbl">Pause everyone for…</div>
+    <div class="grid" id="pauses"></div>
+  </div>
+  <div class="card"><div class="lbl">React</div><div class="reacts" id="reacts"></div></div>
+  <div class="card">
+    <div class="lbl">Chat & voice notes</div>
+    <div class="feed" id="feed"></div>
+    <div class="compose"><input id="msg" placeholder="Say something…" maxlength="300" enterkeyhint="send"><button class="mic" id="mic">🎙️<span id="micT">0:00</span></button></div>
+  </div>
+  <a class="coffee" id="coffee2">☕ Enjoying CouchCrew? Buy Clint a coffee</a>
+</main>
+
+<script>
+(() => {
+  const AVATARS = ['🍿','😎','🦁','🐼','👑','🔥','🤖','🦄','🐸','💀'];
+  const REACTIONS = ['😂','😱','😭','🔥','❤️','👀'];
+  const PAUSES = [
+    { id:'bathroom', label:'🚽 Bathroom', text:'is on a bathroom break' },
+    { id:'snacks', label:'🍿 Snacks', text:'is grabbing snacks' },
+    { id:'call', label:'📞 Call', text:'is taking a call' },
+    { id:'wait', label:'✋ Hold up', text:'said hold up!' },
+  ];
+  const COFFEE = 'mailto:clint@youngrichfamous.co.za?subject=' + encodeURIComponent('☕ Coffee for CouchCrew') + '&body=' + encodeURIComponent('Hi Clint, I love CouchCrew and want to buy you a coffee! How can I donate?');
+  const $ = id => document.getElementById(id);
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = s => { if (!isFinite(s)) return '--:--'; s = Math.max(0, Math.floor(s)); const h = Math.floor(s/3600), m = Math.floor(s/60)%60, x = s%60; return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(x).padStart(2,'0'); };
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+  $('coffee1').href = $('coffee2').href = COFFEE;
+
+  let avatar = store.get('cc-avatar') || '🍿';
+  const MODES = [
+    { id:'tv', icon:'📺', label:'On a TV', hint:'Keep your TV on the crew clock. We’ll buzz you when to grab the remote.' },
+    { id:'phone', icon:'📱', label:'Phone app', hint:'Keep your app on the crew clock. We’ll buzz you when the crew pauses.' },
+    { id:'chat', icon:'💬', label:'Just chatting', hint:'You’re here for the chat — voice notes and pause calls still go to the whole crew.' },
+  ];
+  let watchOn = store.get('cc-watch') || 'tv';
+  const pauseTip = t => watchOn === 'tv' ? `Grab the remote — pause your TV at <b>${fmt(t)}</b>` : watchOn === 'phone' ? `Pause your app at <b>${fmt(t)}</b>` : `Crew paused at <b>${fmt(t)}</b>`;
+  const playTip = () => watchOn === 'tv' ? 'press play on your remote at GO' : watchOn === 'phone' ? 'press play in your app at GO' : 'the movie is starting again';
+  function drawModes() {
+    for (const box of [$('modesJoin'), $('modesRoom')]) {
+      box.innerHTML = MODES.map(m => `<button class="${m.id === watchOn ? 'on' : ''}" data-mode="${m.id}"><i>${m.icon}</i>${m.label}</button>`).join('');
+      box.querySelectorAll('button').forEach(b => b.onclick = () => {
+        watchOn = b.dataset.mode; store.set('cc-watch', watchOn); drawModes();
+        if (ws && ws.readyState === 1 && me) send({ type:'watch', watchOn });
+      });
+    }
+    $('modeHint').textContent = MODES.find(m => m.id === watchOn).hint;
+    document.body.classList.toggle('tvmode', watchOn === 'tv');
+  }
+  drawModes();
+  let ws, me, members = [], room;
+  let state = null; // { playing, time, at }
+  let autoResume = null, recorder = null, recStart = 0, recTimer = null, pauseSince = 0, bannerTimer = null;
+  const player = new Audio(); // one element, unlocked on the Join tap so voice notes can auto-play on iPhone
+
+  // ----- join screen -----
+  const params = new URLSearchParams(location.search);
+  $('room').value = (params.get('room') || store.get('cc-room') || '').toUpperCase();
+  $('name').value = store.get('cc-name') || '';
+  function drawAvatars() {
+    $('avatars').innerHTML = AVATARS.map(a => `<button class="${a === avatar ? 'on' : ''}">${a}</button>`).join('');
+    [...$('avatars').children].forEach(b => b.onclick = () => { avatar = b.textContent; drawAvatars(); });
+  }
+  drawAvatars();
+  $('joinBtn').onclick = () => {
+    room = $('room').value.trim().toUpperCase();
+    if (!room) { $('room').focus(); return; }
+    store.set('cc-name', $('name').value.trim()); store.set('cc-room', room); store.set('cc-avatar', avatar);
+    player.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; player.play().catch(() => {});
+    $('joinView').classList.add('hidden'); $('roomView').classList.remove('hidden');
+    $('codeTag').textContent = room;
+    history.replaceState(null, '', '?room=' + encodeURIComponent(room));
+    buildRoom(); connect();
+  };
+
+  // ----- connection -----
+  function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+  function connect() {
+    ws = new WebSocket(location.origin.replace(/^http/, 'ws'));
+    ws.onopen = () => send({ type:'join', room, name: $('name').value.trim() || 'Guest', avatar, device:'phone', watchOn });
+    ws.onmessage = e => { try { onMsg(JSON.parse(e.data)); } catch (err) { console.warn(err); } };
+    ws.onclose = () => { $('dot').classList.remove('on'); setTimeout(connect, 3000); };
+  }
+  function setState(playing, time) {
+    const cur = est();
+    state = { playing, time: typeof time === 'number' ? time : (isFinite(cur) ? cur : 0), at: Date.now() };
+    tickClock();
+  }
+  const est = () => state ? state.time + (state.playing ? (Date.now() - state.at) / 1000 : 0) : NaN;
+  function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch {} }
+
+  function onMsg(m) {
+    const who = m.from ? `${m.from.avatar} ${m.from.name}` : '';
+    switch (m.type) {
+      case 'welcome': me = m.you; members = m.members; $('dot').classList.add('on'); drawMembers(); feed(`🛋️ You joined room <b>${esc(m.room)}</b>`);
+        if (m.state) state = { ...m.state }; tickClock(); break;
+      case 'members': members = m.members; drawMembers(); if (m.joined) feed(`👋 ${esc(m.joined)} joined`); if (m.left) feed(`🚪 ${esc(m.left)} left`);
+        if (m.switched) { const md = MODES.find(x => x.id === m.switched.watchOn); if (md) feed(`${md.icon} ${esc(m.switched.name)} switched to ${md.label.toLowerCase()}`); }
+        break;
+      case 'play': setState(true, m.time); hideBanner(); feed(`▶️ ${esc(who)} pressed play`); buzz(80); break;
+      case 'heartbeat': setState(true, m.time); break;
+      case 'seek': setState(m.playing, m.time); feed(`⏩ ${esc(who)} jumped to ${fmt(m.time)}`); buzz(80); break;
+      case 'pause': setState(false, m.time); buzz([200, 100, 200]);
+        if (m.reason) showPause(m.from, m.reason, false); else { feed(`⏸️ ${esc(who)} paused at ${fmt(m.time)}`); showBanner(`⏸️ <b>${esc(who)}</b> paused`, pauseTip(m.time), true); }
+        break;
+      case 'resume': countdown(m.time, who); break;
+      case 'hold': cancelAuto(); feed(`✋ ${esc(who)} wants a sec`); break;
+      case 'recording': cancelAuto(); setState(false, m.time); buzz([200, 100, 200]); showBanner(`🎙️ <b>${esc(who)}</b> is recording a voice note…`, pauseTip(est())); break;
+      case 'recording-cancel': hideBanner(); break;
+      case 'voice': cancelAuto(); setState(false, m.time); playVoice(m, who); break;
+      case 'react': floatEmoji(m.emoji); break;
+      case 'chat': feed(`<b>${esc(who)}:</b> ${esc(m.text)}`, false); buzz(40); break;
+    }
+  }
+
+  // ----- clock -----
+  function tickClock() {
+    const t = est();
+    $('clockT').textContent = fmt(t);
+    $('clock').classList.toggle('paused', !!state && !state.playing);
+    $('clockS').textContent = !state ? 'Waiting for the crew to press play…' : state.playing ? '▶ Crew is playing' : '⏸ Crew is paused';
+  }
+  setInterval(tickClock, 500);
+
+  // ----- room UI -----
+  function buildRoom() {
+    $('pauses').innerHTML = PAUSES.map(p => `<button class="btn" data-p="${p.id}">${p.label}</button>`).join('') + `<button class="btn resume" id="resumeBtn">▶ Resume everyone</button>`;
+    $('pauses').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+      send({ type:'pause', reason: b.dataset.p }); setState(false);
+      showPause({ avatar, name:'You' }, b.dataset.p, true);
+    });
+    $('resumeBtn').onclick = resumeAll;
+    $('reacts').innerHTML = REACTIONS.map(r => `<button>${r}</button>`).join('');
+    [...$('reacts').children].forEach(b => b.onclick = () => { floatEmoji(b.textContent); send({ type:'react', emoji: b.textContent }); });
+    $('msg').onkeydown = e => {
+      if (e.key !== 'Enter' || !$('msg').value.trim()) return;
+      const text = $('msg').value.trim(); $('msg').value = '';
+      send({ type:'chat', text }); feed(`<b>You:</b> ${esc(text)}`, false);
+    };
+    $('mic').onclick = toggleRecord;
+  }
+  function drawMembers() {
+    $('members').innerHTML = members.map(m => `<div class="m ${m.status} ${m.host ? 'host' : ''}"><span class="av">${esc(m.avatar)}</span>${esc(m.id === me?.id ? 'You' : m.name)}${({ tv:' 📺', phone:' 📱', chat:' 💬' })[m.watchOn] || ' 💻'}</div>`).join('');
+  }
+  function feed(html, sys = true) {
+    const d = document.createElement('div'); d.className = 'item' + (sys ? ' sys' : ''); d.innerHTML = html;
+    $('feed').appendChild(d); $('feed').scrollTop = $('feed').scrollHeight;
+    while ($('feed').children.length > 120) $('feed').firstChild.remove();
+  }
+  function showPause(by, id, mine) {
+    const r = PAUSES.find(p => p.id === id) || PAUSES[3];
+    const txt = mine ? r.text.replace(/^is /, 'are ') : r.text;
+    feed(`${r.label.split(' ')[0]} ${esc(by.avatar + ' ' + by.name)} ${txt}`);
+    pauseSince = Date.now();
+    showBanner(`${r.label.split(' ')[0]} <b>${esc(by.avatar + ' ' + by.name)}</b> ${txt}`, `<span data-timer>0:00</span> on the clock · ${pauseTip(est())}`, true, mine ? 'I’m back ▶' : 'Resume ▶');
+  }
+  function showBanner(main, sub, withResume, label = 'Resume ▶', withHold = false) {
+    clearInterval(bannerTimer);
+    const b = $('banner'); b.querySelector('.main').innerHTML = main; b.querySelector('.sub').innerHTML = sub;
+    const a = b.querySelector('.actions'); a.innerHTML = '';
+    if (withHold) {
+      const h = document.createElement('button'); h.className = 'btn'; h.textContent = '✋ Hold up'; h.onclick = () => { cancelAuto(); send({ type:'hold' }); h.textContent = '✋ Waiting…'; }; a.appendChild(h);
+      const r = document.createElement('button'); r.className = 'btn'; r.textContent = '🎙️ Reply'; r.onclick = () => { cancelAuto(); send({ type:'hold' }); toggleRecord(); }; a.appendChild(r);
+    }
+    if (withResume) { const g = document.createElement('button'); g.className = 'go'; g.textContent = label; g.onclick = resumeAll; a.appendChild(g); }
+    const x = document.createElement('button'); x.className = 'btn'; x.textContent = '✕'; x.onclick = hideBanner; a.appendChild(x);
+    b.classList.add('show');
+    const t = b.querySelector('[data-timer]');
+    if (t) bannerTimer = setInterval(() => t.textContent = fmt((Date.now() - pauseSince) / 1000), 500);
+  }
+  function hideBanner() { clearInterval(bannerTimer); $('banner').classList.remove('show'); }
+  function resumeAll() { send({ type:'resume' }); countdown(undefined, 'You'); }
+  function countdown(time, who) {
+    cancelAuto();
+    let n = members.some(m => m.watchOn === 'tv' || m.watchOn === 'phone') ? 5 : 3;
+    showBanner(`<span class="big">${n}</span>`, `${esc(who)} hit resume — ${playTip()}`);
+    $('banner').querySelector('.actions').innerHTML = '';
+    buzz(60);
+    const iv = setInterval(() => {
+      n--;
+      if (n > 0) { const b = $('banner').querySelector('.big'); if (b) b.textContent = n; buzz(60); return; }
+      clearInterval(iv); buzz(300); setState(true, time);
+      const b = $('banner').querySelector('.big'); if (b) b.textContent = 'GO!';
+      setTimeout(hideBanner, 900);
+    }, 1000);
+  }
+  function cancelAuto() { clearTimeout(autoResume); autoResume = null; }
+
+  // ----- voice notes -----
+  async function toggleRecord() {
+    if (recorder) { if (recorder.state !== 'inactive') recorder.stop(); return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch { return feed('🎙️ Mic blocked — allow it in your browser settings'); }
+    const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/aac'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+    recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const chunks = [];
+    recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const dur = (Date.now() - recStart) / 1000;
+      recorder = null; clearInterval(recTimer); $('mic').classList.remove('rec');
+      if (dur < 0.7) { send({ type:'recording-cancel' }); return; }
+      const blob = new Blob(chunks, { type: chunks[0]?.type || mime || 'audio/mp4' });
+      const fr = new FileReader();
+      fr.onload = () => {
+        send({ type:'voice', audio: fr.result, duration: dur });
+        feed(`<b>🎙️ You</b> · ${fmt(dur)}<audio controls src="${URL.createObjectURL(blob)}"></audio>`, false);
+        showBanner('🎙️ Voice note sent!', 'Movie resumes after everyone hears it', false, null, true);
+        autoResume = setTimeout(() => { autoResume = null; resumeAll(); }, (dur + 5) * 1000);
+      };
+      fr.readAsDataURL(blob);
+    };
+    send({ type:'recording' }); setState(false);
+    recorder.start(); recStart = Date.now(); $('mic').classList.add('rec');
+    recTimer = setInterval(() => { const s = (Date.now() - recStart) / 1000; $('micT').textContent = fmt(s); if (s >= 60) recorder && recorder.stop(); }, 250);
+  }
+  function playVoice(m, who) {
+    feed(`<b>🎙️ ${esc(who)}</b> · ${fmt(m.duration)}<audio controls src="${m.audio}"></audio>`, false);
+    showBanner(`🎙️ <b>${esc(who)}</b> left a voice note`, `Playing · ${fmt(m.duration)} · ${pauseTip(est())}`, false, null, true);
+    buzz([200, 100, 200]);
+    player.src = m.audio;
+    player.onended = () => showBanner(`🎙️ ${esc(who)} said their piece`, 'Resuming shortly…', true, 'Resume now ▶', true);
+    player.play().catch(() => { const s = $('banner').querySelector('.sub'); s.insertAdjacentHTML('beforeend', ' <button class="go" id="pv">▶ Play</button>'); $('pv').onclick = () => player.play(); });
+  }
+
+  function floatEmoji(e) {
+    for (let i = 0; i < 3; i++) {
+      const s = document.createElement('div'); s.className = 'float'; s.textContent = e;
+      s.style.left = (10 + Math.random() * 70) + '%'; s.style.setProperty('--dx', (Math.random() * 100 - 50) + 'px'); s.style.animationDelay = (i * .18) + 's';
+      document.body.appendChild(s); setTimeout(() => s.remove(), 3400);
+    }
+  }
+})();
+</script>
+</body>
+</html>
