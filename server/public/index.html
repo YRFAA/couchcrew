@@ -52,6 +52,8 @@
   .hint { font-size:13px; color:var(--muted); text-align:center; }
   .coffee { display:block; text-align:center; background:var(--card); color:var(--yellow); border-radius:14px; padding:13px; font-weight:800; text-decoration:none; }
   .hidden { display:none !important; }
+  .now { font-size:15px; margin-bottom:6px; } .now span { color:var(--muted); font-size:13px; } .now i { color:var(--muted); }
+  .now button { background:none; border:0; color:var(--yellow); font-weight:700; font-size:13px; padding:4px; }
   .modes { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .modes button { background:var(--card2); color:var(--text); border:2px solid transparent; border-radius:14px; padding:12px 4px; font:700 13px system-ui; display:grid; gap:4px; justify-items:center; }
   .modes button i { font-style:normal; font-size:26px; }
@@ -90,7 +92,7 @@
 <!-- Room screen -->
 <main id="roomView" class="hidden">
   <div class="modes compact" id="modesRoom"></div>
-  <div class="card clock" id="clock"><div class="t" id="clockT">--:--</div><div class="s" id="clockS">Waiting for the crew to press play…</div></div>
+  <div class="card clock" id="clock"><div class="now" id="now">🎬 <i>Waiting to see what the crew picks…</i></div><div class="t" id="clockT">--:--</div><div class="s" id="clockS">Waiting for the crew to press play…</div></div>
   <p class="hint" id="modeHint" style="margin:-6px 0 0"></p>
   <div class="card"><div class="lbl">On the couch</div><div class="members" id="members"></div></div>
   <div class="card">
@@ -188,9 +190,10 @@
   function onMsg(m) {
     const who = m.from ? `${m.from.avatar} ${m.from.name}` : '';
     switch (m.type) {
-      case 'welcome': me = m.you; members = m.members; $('dot').classList.add('on'); drawMembers(); feed(`🛋️ You joined room <b>${esc(m.room)}</b>`);
+      case 'welcome': me = m.you; members = m.members; drawNow(m.nowPlaying); $('dot').classList.add('on'); drawMembers(); feed(`🛋️ You joined room <b>${esc(m.room)}</b>`);
         if (m.state) state = { ...m.state }; tickClock(); break;
-      case 'members': members = m.members; drawMembers(); if (m.joined) feed(`👋 ${esc(m.joined)} joined`); if (m.left) feed(`🚪 ${esc(m.left)} left`);
+      case 'members': members = m.members; drawMembers(); drawNow(m.nowPlaying);
+        if (m.titleChanged && m.nowPlaying) { feed(`🎬 Now playing: <b>${esc(m.nowPlaying.title)}</b>`); buzz(80); } if (m.joined) feed(`👋 ${esc(m.joined)} joined`); if (m.left) feed(`🚪 ${esc(m.left)} left`);
         if (m.switched) { const md = MODES.find(x => x.id === m.switched.watchOn); if (md) feed(`${md.icon} ${esc(m.switched.name)} switched to ${md.label.toLowerCase()}`); }
         break;
       case 'play': setState(true, m.time); hideBanner(); feed(`▶️ ${esc(who)} pressed play`); buzz(80); break;
@@ -234,6 +237,14 @@
       send({ type:'chat', text }); feed(`<b>You:</b> ${esc(text)}`, false);
     };
     $('mic').onclick = toggleRecord;
+  }
+  function drawNow(np) {
+    $('now').innerHTML = (np ? `🎬 <b>${esc(np.title)}</b>${np.site ? ` <span>· ${esc(np.site)}</span>` : ''}` : '🎬 <i>Waiting to see what the crew picks…</i>')
+      + ' <button id="setMovie">✏️</button>';
+    $('setMovie').onclick = () => {
+      const t = prompt('What are you watching? (e.g. Gladiator II on Prime)', np ? np.title : '');
+      if (t && t.trim()) send({ type:'nowplaying', title: t.trim(), site: '', manual: true });
+    };
   }
   function drawMembers() {
     $('members').innerHTML = members.map(m => `<div class="m ${m.status} ${m.host ? 'host' : ''}"><span class="av">${esc(m.avatar)}</span>${esc(m.id === me?.id ? 'You' : m.name)}${({ tv:' 📺', phone:' 📱', chat:' 💬' })[m.watchOn] || ' 💻'}</div>`).join('');

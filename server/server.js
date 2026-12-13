@@ -45,7 +45,7 @@ wss.on('connection', ws => {
     if (msg.type === 'join') {
       const code = String(msg.room || '').toUpperCase().slice(0, 12);
       if (!code) return;
-      if (!rooms.has(code)) rooms.set(code, { clients: new Map(), state: null, hostId: null });
+      if (!rooms.has(code)) rooms.set(code, { clients: new Map(), state: null, hostId: null, title: null });
       room = rooms.get(code);
       me = {
         id: Math.random().toString(36).slice(2, 10),
@@ -56,11 +56,12 @@ wss.on('connection', ws => {
         // where they're actually watching: laptop (synced), tv / phone-app (manual), chat (not watching)
         watchOn: ['tv', 'phone', 'chat'].includes(msg.watchOn) ? msg.watchOn : (msg.device === 'phone' ? 'phone' : 'laptop'),
         site: String(msg.site || '').slice(0, 30),
+        title: '',
       };
       room.clients.set(ws, me);
       if (!room.hostId) room.hostId = me.id;
-      send(ws, { type: 'welcome', you: me, room: code, state: room.state, members: members(room) });
-      broadcast(room, { type: 'members', members: members(room), joined: me.name }, ws);
+      send(ws, { type: 'welcome', you: me, room: code, state: room.state, members: members(room), nowPlaying: room.title || null });
+      broadcast(room, { type: 'members', members: members(room), nowPlaying: room.title || null, joined: me.name }, ws);
       return;
     }
     if (!room) return;
@@ -77,14 +78,23 @@ wss.on('connection', ws => {
         : (msg.playing ?? room.state?.playing ?? false);
       room.state = { playing, time: msg.time, at: Date.now() };
     }
+    if (msg.type === 'nowplaying') {
+      me.title = String(msg.title || '').slice(0, 120);
+      me.site = String(msg.site || me.site || '').slice(0, 30);
+      // The room's movie comes from the host, from anyone typing it in, or from the first person to report one
+      const before = room.title?.title;
+      if (me.title && (msg.manual || me.id === room.hostId || !room.title)) room.title = { title: me.title, site: me.site, by: me.name };
+      broadcast(room, { type: 'members', members: members(room), nowPlaying: room.title || null, titleChanged: room.title?.title !== before });
+      return;
+    }
     if (msg.type === 'watch') {
       me.watchOn = ['tv', 'phone', 'chat'].includes(msg.watchOn) ? msg.watchOn : me.watchOn;
-      broadcast(room, { type: 'members', members: members(room), switched: { name: me.name, watchOn: me.watchOn } });
+      broadcast(room, { type: 'members', members: members(room), nowPlaying: room.title || null, switched: { name: me.name, watchOn: me.watchOn } });
       return;
     }
     if (msg.type === 'status') {
       me.status = String(msg.status || 'watching').slice(0, 20);
-      broadcast(room, { type: 'members', members: members(room) });
+      broadcast(room, { type: 'members', members: members(room), nowPlaying: room.title || null });
       return;
     }
 
@@ -98,7 +108,7 @@ wss.on('connection', ws => {
     const code = [...rooms.entries()].find(([, r]) => r === room)?.[0];
     if (room.clients.size === 0) { rooms.delete(code); return; }
     if (room.hostId === me.id) room.hostId = room.clients.values().next().value.id;
-    broadcast(room, { type: 'members', members: members(room), left: me.name });
+    broadcast(room, { type: 'members', members: members(room), nowPlaying: room.title || null, left: me.name });
   });
 });
 

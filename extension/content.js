@@ -79,8 +79,50 @@
     v.addEventListener('waiting', () => send({ type: 'status', status: 'buffering' }));
     v.addEventListener('playing', () => send({ type: 'status', status: 'watching' }));
     toast('🎬 Player found — you’re synced');
+    reportTitle();
   }
   setInterval(() => { const v = pickVideo(); if (v) attachVideo(v); }, 1500);
+
+  // ---------- what's playing ----------
+  const TITLE_SELECTORS = [
+    '[data-uia="video-title"]',                                         // Netflix
+    '.atvwebplayersdk-title-text', '.atvwebplayersdk-subtitle-text',    // Prime Video
+    '.title-field', '.subtitle-field',                                  // Disney+
+    'h1.ytd-watch-metadata', '#title h1',                               // YouTube
+    '[data-testid="player-title"]', '[data-testid="player-subtitle"]',  // Max, Hulu & others
+  ];
+  function deepText(sel, root = document) {
+    const el = root.querySelector(sel);
+    if (el && el.textContent.trim()) return el.textContent.trim();
+    for (const h of root.querySelectorAll('*')) if (h.shadowRoot) { const t = deepText(sel, h.shadowRoot); if (t) return t; }
+    return '';
+  }
+  function cleanTitle(t) {
+    return t.replace(/\s*[|\-–—:]\s*(Netflix|Prime Video|Amazon\.?\w*|Disney\+|Hulu|Max|HBO Max|YouTube|Apple TV\+?|Paramount\+|Peacock|Crunchyroll|Showmax|Tubi|Pluto TV|Plex|MUBI|Vimeo)\s*$/i, '')
+      .replace(/^(Watch|Prime Video:|Amazon\.com:)\s*/i, '').replace(/\s*\|\s*.*$/, '').replace(/\s+/g, ' ').trim();
+  }
+  function findTitle() {
+    const parts = [];
+    for (const sel of TITLE_SELECTORS) { const t = deepText(sel); if (t && !parts.includes(t)) parts.push(t); if (parts.length === 2) break; }
+    if (parts.length) return parts.join(' · ').slice(0, 120);
+    const og = document.querySelector('meta[property="og:title"]')?.content;
+    return cleanTitle(og || document.title || '').slice(0, 120);
+  }
+  let lastTitle = '', nowPlaying = null;
+  function reportTitle() {
+    const t = findTitle();
+    if (t && t !== lastTitle) { lastTitle = t; send({ type: 'nowplaying', title: t, site: SITE }); }
+  }
+  setInterval(() => { if (video) reportTitle(); }, 5000);
+  const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  function renderNow() {
+    const box = root.querySelector('.now');
+    if (!box) return;
+    if (!nowPlaying) { box.innerHTML = '🎬 <i>Press play and we’ll show what you’re watching</i>'; return; }
+    const off = lastTitle && norm(lastTitle) !== norm(nowPlaying.title) && !norm(nowPlaying.title).includes(norm(lastTitle)) && !norm(lastTitle).includes(norm(nowPlaying.title));
+    box.innerHTML = `🎬 <b>${esc(nowPlaying.title)}</b>${nowPlaying.site ? ` <span>· ${esc(nowPlaying.site)}</span>` : ''}` +
+      (off ? `<div class="warn">⚠️ You’re on <b>${esc(lastTitle)}</b> — the crew is watching the title above</div>` : '');
+  }
 
   // Host sends a heartbeat so everyone stays within a couple of seconds
   setInterval(() => {
@@ -117,7 +159,7 @@
     if (m.estimated) delete m.time; // came from a phone — pause/play where we are, don't jump
     switch (m.type) {
       case 'welcome':
-        me = m.you; members = m.members; render();
+        me = m.you; members = m.members; nowPlaying = m.nowPlaying; render(); lastTitle = ''; reportTitle();
         feed(`🛋️ You joined room <b>${esc(m.room)}</b>`);
         if (m.state && video) {
           const t = m.state.time + (m.state.playing ? (now() - m.state.at) / 1000 : 0);
@@ -125,7 +167,8 @@
         }
         break;
       case 'members':
-        members = m.members; renderMembers();
+        members = m.members; nowPlaying = m.nowPlaying; renderMembers(); renderNow();
+        if (m.titleChanged && nowPlaying) { feed(`🎬 Now playing: <b>${esc(nowPlaying.title)}</b>`); toast(`🎬 Now playing: ${nowPlaying.title}`); }
         if (m.joined) { feed(`👋 ${esc(m.joined)} joined`); toast(`👋 ${m.joined} joined the couch`); }
         if (m.left) feed(`🚪 ${esc(m.left)} left`);
         if (m.switched && WATCH[m.switched.watchOn]) feed(`${WATCH[m.switched.watchOn][0]} ${esc(m.switched.name)} is now ${WATCH[m.switched.watchOn][1]}`);
@@ -280,6 +323,8 @@
     .code { font:700 12px ui-monospace,monospace; background:rgba(0,0,0,.25); padding:3px 7px; border-radius:7px; letter-spacing:1px; }
     .dot { width:9px; height:9px; border-radius:50%; background:#666; }
     .dot.on { background:#3dff9a; box-shadow:0 0 8px #3dff9a; }
+    .now { padding:9px 12px 0; font-size:13px; line-height:1.35; } .now span { color:#a993c7; font-size:11.5px; } .now i { color:#a993c7; }
+    .now .warn { margin-top:5px; background:#4a2a12; color:#ffd23f; border-radius:9px; padding:5px 8px; font-size:11.5px; }
     .members { display:flex; gap:6px; padding:10px 12px 4px; flex-wrap:wrap; }
     .m { display:flex; align-items:center; gap:4px; background:#2a1845; border-radius:20px; padding:3px 9px 3px 4px; font-size:12px; }
     .m .av { font-size:16px; }
@@ -348,6 +393,7 @@
       return;
     }
     ui.body.innerHTML = `
+      <div class="now"></div>
       <div class="members"></div>
       <div class="sec"><div class="lbl">Pause for…</div><div class="grid">${PAUSES.map(p => `<button class="btn" data-pause="${p.id}">${p.label}</button>`).join('')}</div></div>
       <div class="sec"><div class="lbl">React</div><div class="reacts">${REACTIONS.map(r => `<button data-react="${r}">${r}</button>`).join('')}</div></div>
@@ -371,7 +417,7 @@
       const text = input.value.trim(); input.value = '';
       send({ type: 'chat', text }); feed(`<b>You:</b> ${esc(text)}`);
     };
-    renderMembers();
+    renderMembers(); renderNow();
     if (!ws || ws.readyState !== 1) feed('Connecting to the couch…');
   }
   function renderMembers() {

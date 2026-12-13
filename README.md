@@ -21,6 +21,11 @@ Everyone sees a 📺 badge next to your name. Your phone then tells you exactly 
 and the resume countdown becomes 5 seconds for the whole crew so you can press play in time. You can still chat, react,
 call bathroom breaks and send voice notes from the phone. You can switch modes anytime at the top of the room screen.
 
+## 🎬 Now playing
+The extension reads the movie or episode title from the streaming site and shows it at the top of everyone's panel and phone page.
+If your laptop is on a different title than the crew, you get a ⚠️ warning. Anyone on the phone page can tap ✏️ to type the movie name,
+which is handy when everyone's watching on TVs.
+
 ## Features
 - **Perfect sync:** the host (👑) sends a heartbeat every 4s, and anyone more than 2s off gets nudged back.
 - **Pause reasons:** 🚽 Bathroom, 🍿 Snacks, 📞 Call or ✋ Hold up. These show a banner with who paused and a timer, and "I'm back" starts a 3‑2‑1 countdown.
