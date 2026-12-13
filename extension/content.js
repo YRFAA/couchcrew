@@ -100,7 +100,7 @@
   function connect() {
     disconnect();
     if (!cfg.active || !cfg.room) { render(); return; }
-    try { ws = new WebSocket(cfg.server || 'ws://localhost:8787'); } catch { return; }
+    try { ws = new WebSocket(cfg.server || 'wss://couchcrew-bqjp.onrender.com'); } catch { return; }
     ws.onopen = () => send({ type: 'join', room: cfg.room, name: cfg.name || 'Guest', avatar: cfg.avatar || '🍿', device: 'desktop', site: SITE });
     ws.onmessage = e => { try { onMessage(JSON.parse(e.data)); } catch (err) { console.warn('[CouchCrew]', err); } };
     ws.onclose = () => { ws = null; render(); if (cfg.active) reconnectTimer = setTimeout(connect, 3000); };
@@ -361,7 +361,7 @@
     ui.body.querySelectorAll('[data-react]').forEach(b => (b.onclick = () => { floatEmoji(b.dataset.react); send({ type: 'react', emoji: b.dataset.react }); }));
     ui.mic.onclick = toggleRecord;
     ui.body.querySelector('[data-invite]').onclick = () => {
-      const base = (cfg.server || 'ws://localhost:8787').replace(/^ws/, 'http').replace(/\/$/, '');
+      const base = (cfg.server || 'wss://couchcrew-bqjp.onrender.com').replace(/^ws/, 'http').replace(/\/$/, '');
       const link = `${base}/?room=${encodeURIComponent(cfg.room)}`;
       navigator.clipboard.writeText(link).then(() => toast('📱 Phone link copied — send it on WhatsApp'), () => feed(`📱 Phone link: ${esc(link)}`));
     };

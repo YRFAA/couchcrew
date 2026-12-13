@@ -28,7 +28,11 @@ call bathroom breaks and send voice notes from the phone. You can switch modes a
 - **Reactions, chat bubbles and the crew bar** stay visible in fullscreen.
 - **☕ Buy Clint a coffee:** opens an email to clint@youngrichfamous.co.za (in the popup, the panel and the phone page).
 
-## 1. Run the sync server
+## 1. Sync server
+Live at **https://couchcrew-bqjp.onrender.com** (already the extension's default).
+Phone link: `https://couchcrew-bqjp.onrender.com/?room=CODE`
+
+### Running your own copy
 Push the `server` folder to a GitHub repo. On render.com, choose *New → Web Service* and pick that repo (the included `render.yaml` sets it up).
 - Extension server setting: `wss://YOUR-APP.onrender.com`
 - Phone page: `https://YOUR-APP.onrender.com/?room=CODE`

@@ -1,5 +1,5 @@
 const AVATARS = ['🍿', '😎', '🦁', '🐼', '👑', '🔥', '🤖', '🦄', '🐸', '💀'];
-const DEFAULT_SERVER = 'ws://localhost:8787';
+const DEFAULT_SERVER = 'wss://couchcrew-bqjp.onrender.com';
 const $ = id => document.getElementById(id);
 let avatar = AVATARS[0];
 
