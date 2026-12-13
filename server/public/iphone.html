@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12091f">
+<title>CouchCrew · iPhone auto-share</title>
+<style>
+  :root { --bg:#12091f; --card:#1f1233; --card2:#2a1845; --line:#3d2563; --pink:#ff3d8b; --purple:#7a3dff; --yellow:#ffd23f; --text:#f5ecff; --muted:#a993c7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,sans-serif; padding-bottom:env(safe-area-inset-bottom); }
+  header { padding:calc(env(safe-area-inset-top) + 16px) 18px 16px; background:linear-gradient(120deg,var(--pink),var(--purple)); }
+  header b { font-size:20px; display:block; } header span { font-size:13px; opacity:.9; }
+  main { padding:14px 16px 30px; display:grid; gap:14px; max-width:560px; margin:0 auto; }
+  .card { background:var(--card); border-radius:18px; padding:14px 16px; }
+  h2 { font-size:16px; margin:0 0 8px; } .lbl { font-size:12px; color:var(--muted); margin:8px 0 4px; }
+  input { width:100%; background:var(--card2); border:1px solid var(--line); color:var(--text); border-radius:12px; padding:11px; font:inherit; font-size:16px; }
+  ol { margin:0; padding-left:20px; } li { margin:7px 0; }
+  code, .val { background:var(--card2); border:1px solid var(--line); padding:1px 7px; border-radius:7px; font:600 13px ui-monospace,monospace; color:var(--yellow); overflow-wrap:anywhere; display:inline-block; margin:2px 0; }
+  .copy { background:none; border:0; color:var(--pink); font-weight:700; font-size:13px; padding:0 0 0 4px; }
+  .btn { width:100%; border:0; border-radius:14px; padding:13px; font:800 15px system-ui; background:var(--pink); color:#fff; margin-top:10px; }
+  .tip { font-size:13px; color:var(--muted); } .ok { color:#3dff9a; } .err { color:#ff6b6b; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; margin-top:6px; } td { padding:5px 4px; border-bottom:1px solid var(--line); vertical-align:top; } td:first-child { color:var(--muted); width:30%; }
+  a { color:var(--yellow); }
+</style>
+</head>
+<body>
+<header><b>📲 iPhone auto-share</b><span>Tell your crew what you’re watching, automatically</span></header>
+<main>
+  <div class="card">
+    <h2>1 · Your details</h2>
+    <div class="lbl">Your name</div><input id="name" maxlength="24" placeholder="Clint">
+    <div class="lbl">Crew room code</div><input id="room" maxlength="12" placeholder="CLINTCREW" style="text-transform:uppercase" autocapitalize="characters">
+    <p class="tip">Tip: use one permanent code for your crew (like <b>CLINTCREW</b>) so you set this up once. Everyone just joins that code every movie night.</p>
+    <button class="btn" id="test">Send a test to the room 🍿</button>
+    <p id="result" class="tip"></p>
+  </div>
+
+  <div class="card">
+    <h2>2 · Make the “CouchCrew” shortcut</h2>
+    <ol>
+      <li>Open the <b>Shortcuts</b> app → <b>Shortcuts</b> tab → <b>+</b>. Name it <span class="val">CouchCrew</span>.</li>
+      <li>Add the action <b>Ask for Input</b>. Set the prompt to <span class="val">What are you watching? (blank = skip)</span>.</li>
+      <li>Add the action <b>Get Contents of URL</b> and paste this URL:<br><span class="val" id="apiUrl"></span><button class="copy" data-copy="apiUrl">Copy</button></li>
+      <li>Tap the arrow on that action to show more. Set <b>Method</b> to <b>POST</b> and <b>Request Body</b> to <b>JSON</b>, then add 4 <b>Text</b> fields:
+        <table>
+          <tr><td>room</td><td><span class="val" id="vRoom"></span></td></tr>
+          <tr><td>name</td><td><span class="val" id="vName"></span></td></tr>
+          <tr><td>site</td><td>tap the value → pick the blue <b>Shortcut Input</b> variable</td></tr>
+          <tr><td>title</td><td>tap the value → pick the blue <b>Provided Input</b> variable</td></tr>
+        </table>
+      </li>
+      <li>Tap <b>Done</b>.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>3 · Run it automatically when you open an app</h2>
+    <ol>
+      <li>In Shortcuts, open the <b>Automation</b> tab → <b>+</b> → <b>App</b>.</li>
+      <li>Choose <b>Netflix</b>, tick <b>Is Opened</b>, choose <b>Run Immediately</b>, then <b>Next</b>.</li>
+      <li>Tap <b>New Blank Automation</b> and add a <b>Text</b> action. Type <span class="val">Netflix</span>.</li>
+      <li>Add a <b>Run Shortcut</b> action and pick <b>CouchCrew</b>. The text becomes its input, which is how the room knows the app.</li>
+      <li>Tap <b>Done</b>. Repeat for each app you use, typing its name in the Text action:
+        <span class="val">Prime Video</span> <span class="val">Disney+</span> <span class="val">Showmax</span> <span class="val">YouTube</span> <span class="val">Hulu</span> <span class="val">Max</span> <span class="val">Apple TV+</span></li>
+    </ol>
+    <p class="tip">Now whenever you open Netflix, your phone asks “What are you watching?”. Type it or leave it blank, and the crew sees <b>📺 Clint opened Netflix</b> or <b>🎬 Clint is watching Gladiator II on Netflix</b>.</p>
+  </div>
+
+  <div class="card">
+    <h2>Good to know</h2>
+    <p class="tip">Apple doesn’t let any app read what’s playing inside Netflix, so the movie name is the one thing you type. The app name is sent automatically.
+      If the room shows “Something on …” with no app name, open the CouchCrew shortcut’s settings (ⓘ) and make sure it can receive <b>Text</b> input.</p>
+    <p><a id="back" href="/">← Back to the couch</a></p>
+  </div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+  const q = new URLSearchParams(location.search);
+  $('name').value = q.get('name') || store.get('cc-name') || '';
+  $('room').value = (q.get('room') || store.get('cc-room') || '').toUpperCase();
+  $('apiUrl').textContent = location.origin + '/api/nowplaying';
+  function sync() {
+    $('vRoom').textContent = $('room').value.trim().toUpperCase() || 'YOURCODE';
+    $('vName').textContent = $('name').value.trim() || 'Your name';
+    $('back').href = '/?room=' + encodeURIComponent($('room').value.trim().toUpperCase());
+  }
+  $('name').oninput = $('room').oninput = sync; sync();
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => {
+    navigator.clipboard.writeText($(b.dataset.copy).textContent).then(() => { b.textContent = 'Copied ✓'; setTimeout(() => b.textContent = 'Copy', 1500); });
+  });
+  $('test').onclick = async () => {
+    const room = $('room').value.trim().toUpperCase(), name = $('name').value.trim();
+    if (!room) return $('room').focus();
+    store.set('cc-name', name); store.set('cc-room', room);
+    $('result').className = 'tip'; $('result').textContent = 'Sending…';
+    try {
+      const r = await fetch('/api/nowplaying', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ room, name, site: 'Netflix', title: 'CouchCrew test 🍿' }) });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error);
+      $('result').className = 'tip ok';
+      $('result').textContent = `✓ Sent to ${j.room}. ${j.crewOnline ? j.crewOnline + ' on the couch saw it.' : 'Nobody is in the room right now. It will show when they join.'}`;
+    } catch (e) { $('result').className = 'tip err'; $('result').textContent = 'Could not send: ' + e.message; }
+  };
+</script>
+</body>
+</html>

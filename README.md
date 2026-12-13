@@ -26,6 +26,11 @@ The extension reads the movie or episode title from the streaming site and shows
 If your laptop is on a different title than the crew, you get a ⚠️ warning. Anyone on the phone page can tap ✏️ to type the movie name,
 which is handy when everyone's watching on TVs.
 
+## 📲 iPhone auto-share
+Open **https://couchcrew-bqjp.onrender.com/iphone** on your iPhone, or tap the link on the phone page. Set up the one-time Shortcut and its app automations there.
+After that, opening Netflix, Prime, Disney+ and the others tells the crew which app you opened, plus the movie name if you type it in the quick popup.
+Shortcuts can send to `POST /api/nowplaying` with JSON `{ room, name, site, title }`.
+
 ## Features
 - **Perfect sync:** the host (👑) sends a heartbeat every 4s, and anyone more than 2s off gets nudged back.
 - **Pause reasons:** 🚽 Bathroom, 🍿 Snacks, 📞 Call or ✋ Hold up. These show a banner with who paused and a timer, and "I'm back" starts a 3‑2‑1 countdown.

@@ -120,7 +120,7 @@
     if (!box) return;
     if (!nowPlaying) { box.innerHTML = '🎬 <i>Press play and we’ll show what you’re watching</i>'; return; }
     const off = lastTitle && norm(lastTitle) !== norm(nowPlaying.title) && !norm(nowPlaying.title).includes(norm(lastTitle)) && !norm(lastTitle).includes(norm(nowPlaying.title));
-    box.innerHTML = `🎬 <b>${esc(nowPlaying.title)}</b>${nowPlaying.site ? ` <span>· ${esc(nowPlaying.site)}</span>` : ''}` +
+    box.innerHTML = `🎬 <b>${esc(nowPlaying.title)}</b>${nowPlaying.site && !nowPlaying.title.endsWith(nowPlaying.site) ? ` <span>· ${esc(nowPlaying.site)}</span>` : ''}` +
       (off ? `<div class="warn">⚠️ You’re on <b>${esc(lastTitle)}</b> — the crew is watching the title above</div>` : '');
   }
 
@@ -168,7 +168,8 @@
         break;
       case 'members':
         members = m.members; nowPlaying = m.nowPlaying; renderMembers(); renderNow();
-        if (m.titleChanged && nowPlaying) { feed(`🎬 Now playing: <b>${esc(nowPlaying.title)}</b>`); toast(`🎬 Now playing: ${nowPlaying.title}`); }
+        if (m.announce) { feed(esc(m.announce)); toast(m.announce); }
+        else if (m.titleChanged && nowPlaying) { feed(`🎬 Now playing: <b>${esc(nowPlaying.title)}</b>`); toast(`🎬 Now playing: ${nowPlaying.title}`); }
         if (m.joined) { feed(`👋 ${esc(m.joined)} joined`); toast(`👋 ${m.joined} joined the couch`); }
         if (m.left) feed(`🚪 ${esc(m.left)} left`);
         if (m.switched && WATCH[m.switched.watchOn]) feed(`${WATCH[m.switched.watchOn][0]} ${esc(m.switched.name)} is now ${WATCH[m.switched.watchOn][1]}`);

@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const COMPANION = path.join(__dirname, 'public', 'index.html');
+const IPHONE_SETUP = path.join(__dirname, 'public', 'iphone.html');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 8787;
@@ -11,6 +12,11 @@ const rooms = new Map(); // code -> { clients: Map<ws, member>, state, hostId }
 
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
+  if (url === '/api/nowplaying') return nowPlayingApi(req, res);
+  if (url === '/iphone') {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    return fs.createReadStream(IPHONE_SETUP).pipe(res);
+  }
   if (url === '/' || url === '/join') {
     // Phone companion page — iPhone & Android join the room from the browser
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
@@ -19,6 +25,37 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': 'text/plain', 'access-control-allow-origin': '*' });
   res.end(`CouchCrew server is running. Rooms open: ${rooms.size}\n`);
 });
+
+// ---------- iPhone Shortcuts: "I'm watching X on Netflix" ----------
+// Accepts JSON (POST) or query string (GET): room, name, site, title (title optional)
+function nowPlayingApi(req, res) {
+  const reply = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(obj)); };
+  const handle = data => {
+    const code = String(data.room || '').trim().toUpperCase().slice(0, 12);
+    const name = String(data.name || 'Someone').trim().slice(0, 24) || 'Someone';
+    const site = String(data.site || '').trim().slice(0, 30);
+    const title = String(data.title || '').trim().slice(0, 120);
+    if (!code) return reply(400, { ok: false, error: 'room is required' });
+    if (!site && !title) return reply(400, { ok: false, error: 'send a site or a title' });
+    if (!rooms.has(code)) rooms.set(code, { clients: new Map(), state: null, hostId: null, title: null });
+    const room = rooms.get(code);
+    const before = room.title?.title;
+    room.title = { title: title || `Something on ${site}`, site, by: name, at: Date.now() };
+    room.touched = Date.now();
+    for (const m of room.clients.values()) if (m.name.toLowerCase() === name.toLowerCase()) { m.title = room.title.title; if (site) m.site = site; }
+    const announce = title ? `🎬 ${name} is watching ${title}${site ? ' on ' + site : ''}` : `📺 ${name} opened ${site}`;
+    broadcast(room, { type: 'members', members: members(room), nowPlaying: room.title, titleChanged: room.title.title !== before, announce });
+    reply(200, { ok: true, room: code, nowPlaying: room.title, crewOnline: room.clients.size });
+  };
+  if (req.method === 'GET') return handle(Object.fromEntries(new URL(req.url, 'http://x').searchParams));
+  let body = '';
+  req.on('data', c => { body += c; if (body.length > 10000) req.destroy(); });
+  req.on('end', () => {
+    let data = {};
+    try { data = JSON.parse(body || '{}'); } catch { data = Object.fromEntries(new URLSearchParams(body)); }
+    handle({ ...Object.fromEntries(new URL(req.url, 'http://x').searchParams), ...data });
+  });
+}
 
 const wss = new WebSocketServer({ server, maxPayload: 3 * 1024 * 1024 }); // voice notes up to ~3MB
 
@@ -106,11 +143,16 @@ wss.on('connection', ws => {
     if (!room) return;
     room.clients.delete(ws);
     const code = [...rooms.entries()].find(([, r]) => r === room)?.[0];
-    if (room.clients.size === 0) { rooms.delete(code); return; }
+    if (room.clients.size === 0) { if (room.title) room.touched = Date.now(); else rooms.delete(code); return; }
     if (room.hostId === me.id) room.hostId = room.clients.values().next().value.id;
     broadcast(room, { type: 'members', members: members(room), nowPlaying: room.title || null, left: me.name });
   });
 });
+
+// Forget empty rooms after 12 hours
+setInterval(() => {
+  for (const [code, r] of rooms) if (r.clients.size === 0 && Date.now() - (r.touched || 0) > 12 * 3600e3) rooms.delete(code);
+}, 600000);
 
 // Drop dead connections
 setInterval(() => {

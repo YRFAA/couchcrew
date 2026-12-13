@@ -105,6 +105,7 @@
     <div class="feed" id="feed"></div>
     <div class="compose"><input id="msg" placeholder="Say something…" maxlength="300" enterkeyhint="send"><button class="mic" id="mic">🎙️<span id="micT">0:00</span></button></div>
   </div>
+  <a class="coffee" id="iphoneLink" href="/iphone">📲 iPhone: auto-share what you’re watching</a>
   <a class="coffee" id="coffee2">☕ Enjoying CouchCrew? Buy Clint a coffee</a>
 </main>
 
@@ -168,6 +169,7 @@
     $('joinView').classList.add('hidden'); $('roomView').classList.remove('hidden');
     $('codeTag').textContent = room;
     history.replaceState(null, '', '?room=' + encodeURIComponent(room));
+    $('iphoneLink').href = '/iphone?room=' + encodeURIComponent(room) + '&name=' + encodeURIComponent($('name').value.trim());
     buildRoom(); connect();
   };
 
@@ -193,7 +195,8 @@
       case 'welcome': me = m.you; members = m.members; drawNow(m.nowPlaying); $('dot').classList.add('on'); drawMembers(); feed(`🛋️ You joined room <b>${esc(m.room)}</b>`);
         if (m.state) state = { ...m.state }; tickClock(); break;
       case 'members': members = m.members; drawMembers(); drawNow(m.nowPlaying);
-        if (m.titleChanged && m.nowPlaying) { feed(`🎬 Now playing: <b>${esc(m.nowPlaying.title)}</b>`); buzz(80); } if (m.joined) feed(`👋 ${esc(m.joined)} joined`); if (m.left) feed(`🚪 ${esc(m.left)} left`);
+        if (m.announce) { feed(esc(m.announce)); buzz(80); }
+        else if (m.titleChanged && m.nowPlaying) { feed(`🎬 Now playing: <b>${esc(m.nowPlaying.title)}</b>`); buzz(80); } if (m.joined) feed(`👋 ${esc(m.joined)} joined`); if (m.left) feed(`🚪 ${esc(m.left)} left`);
         if (m.switched) { const md = MODES.find(x => x.id === m.switched.watchOn); if (md) feed(`${md.icon} ${esc(m.switched.name)} switched to ${md.label.toLowerCase()}`); }
         break;
       case 'play': setState(true, m.time); hideBanner(); feed(`▶️ ${esc(who)} pressed play`); buzz(80); break;
@@ -239,7 +242,7 @@
     $('mic').onclick = toggleRecord;
   }
   function drawNow(np) {
-    $('now').innerHTML = (np ? `🎬 <b>${esc(np.title)}</b>${np.site ? ` <span>· ${esc(np.site)}</span>` : ''}` : '🎬 <i>Waiting to see what the crew picks…</i>')
+    $('now').innerHTML = (np ? `🎬 <b>${esc(np.title)}</b>${np.site && !np.title.endsWith(np.site) ? ` <span>· ${esc(np.site)}</span>` : ''}` : '🎬 <i>Waiting to see what the crew picks…</i>')
       + ' <button id="setMovie">✏️</button>';
     $('setMovie').onclick = () => {
       const t = prompt('What are you watching? (e.g. Gladiator II on Prime)', np ? np.title : '');
